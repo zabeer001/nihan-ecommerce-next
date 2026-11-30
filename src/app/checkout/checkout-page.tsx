@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { rememberConfirmation } from "./confirmed-order";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { removePurchasedItems, useCart } from "../cart/cart-store";
 import { lineIssue, requestCommerce, useQuote, type LineInput, type Receipt } from "../cart/commerce-api";
 import { OrderTotals } from "../cart/order-totals";
 import { formatPrice } from "../money";
-import { saveOrder, trackingHref } from "../my-orders/saved-orders";
+import { saveOrder } from "../my-orders/saved-orders";
 
 import { QuoteTracking, quoteItems } from "../ecommerce-tracking";
 import { purchaseEvent, type EcommerceItem } from "../data-layer";
@@ -26,6 +28,7 @@ type OrderPayload = {
   tracking_secret: string;
   items: (LineInput & { price_cents: number })[];
   delivery_cents: number;
+  delivery_option_id: string;
   customer_name: string;
   phone: string;
   email: string | null;
@@ -54,45 +57,18 @@ function saveAttempt(attempt?: Attempt) {
 function confirmOrder(attempt: Attempt, receipt: Receipt) {
   purchaseEvent(receipt.reference, attempt.analytics_items || [], receipt.subtotal_cents, receipt.delivery_cents);
   saveOrder(receipt, attempt.tracking_secret);
+  rememberConfirmation(receipt, attempt.tracking_secret);
   saveAttempt();
   removePurchasedItems(attempt.items);
   return { receipt, secret: attempt.tracking_secret };
 }
 
-function Confirmation({ receipt, secret }: { receipt: Receipt; secret: string }) {
-  const [copied, setCopied] = useState(false);
-  const [link, setLink] = useState("");
-  const trackPath = trackingHref(secret);
-
-  async function copyLink() {
-    const url = new URL(trackPath, window.location.origin).href;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-    } catch {
-      setLink(url);
-    }
-  }
-
-  return (
-    <div className="commerce-panel commerce-narrow">
-      <h2>Order #{receipt.reference}</h2>
-      <p>Your cash on delivery order was received. Save your private link to check its status.</p>
-      <p><strong>Status</strong> {receipt.status}</p>
-      <OrderTotals totals={receipt} />
-      <div className="commerce-actions">
-        <Link className="btn fill" href={trackPath} prefetch={false}>Track order</Link>
-        <Link className="btn" href="/my-orders">My Orders</Link>
-        <button type="button" className="btn" onClick={copyLink}>{copied ? "Link copied" : "Copy tracking link"}</button>
-      </div>
-      {link && <input className="commerce-input" readOnly value={link} aria-label="Private tracking link" onFocus={event => event.currentTarget.select()} />}
-    </div>
-  );
-}
 
 export function CheckoutPage() {
+  const router = useRouter();
   const cart = useCart();
-  const { quote, loading, error: quoteError, updateQuote, retry } = useQuote(cart);
+  const [deliveryOptionId, setDeliveryOptionId] = useState<string>();
+  const { quote, loading, error: quoteError, updateQuote, retry, deliveryOptions } = useQuote(cart, deliveryOptionId);
   const active = useRef(false);
   const attemptRef = useRef<Attempt | undefined>(undefined);
   const [pendingPayload, setPendingPayload] = useState<OrderPayload>();
@@ -101,6 +77,10 @@ export function CheckoutPage() {
   const [message, setMessage] = useState("");
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [confirmation, setConfirmation] = useState<{ receipt: Receipt; secret: string }>();
+
+  useLayoutEffect(() => {
+    if (confirmation) router.replace(`/order/${confirmation.receipt.reference}/order-placed/#${confirmation.secret}`);
+  }, [confirmation, router]);
 
   useEffect(() => {
     const attempt = restoreAttempt();
@@ -188,6 +168,7 @@ export function CheckoutPage() {
           tracking_secret: attempt.tracking_secret,
           items,
           delivery_cents: quote.delivery_cents,
+          delivery_option_id: quote.delivery_option_id,
           customer_name: String(fields.get("customer_name")).trim(),
           phone: String(fields.get("phone")).replace(/[\s-]/g, ""),
           email: String(fields.get("email")).trim() || null,
@@ -234,7 +215,7 @@ export function CheckoutPage() {
     }
   }
 
-  if (confirmation) return <Confirmation {...confirmation} />;
+  if (confirmation) return null;
 
   const recovery = uncertain && (
     <div className="commerce-notice">
@@ -277,12 +258,13 @@ export function CheckoutPage() {
             </div>;
           })}
         </fieldset>
+
       </div>
       <aside className="commerce-panel">
         <h2>Order summary</h2>
         <p className="commerce-muted">Payment on delivery</p>
         {loading && <p role="status">Checking availability and prices…</p>}
-        {quoteError && <p role="alert">{quoteError} <button type="button" className="commerce-text-button" onClick={retry}>Try again</button></p>}
+        {quoteError && <p role="alert">{quoteError} <button type="button" className="commerce-text-button" onClick={() => { setDeliveryOptionId(undefined); retry(); }}>Try again</button></p>}
         {quote && <>
           <ul className="checkout-lines">
             {quote.items.map(line => <li key={line.variant_id}>
@@ -294,6 +276,17 @@ export function CheckoutPage() {
               {line.total_cents != null && <span>{formatPrice(line.total_cents)}</span>}
             </li>)}
           </ul>
+        <fieldset className="delivery-area-options" disabled={busy || Boolean(pendingPayload)}>
+          <legend>Delivery area</legend>
+          <p className="commerce-muted">Choose your delivery area to calculate the delivery charge.</p>
+          {deliveryOptions.map(option => <label key={option.id} className="delivery-area-option">
+            <input type="radio" name="delivery_option_id" value={option.id}
+              checked={(deliveryOptionId || quote?.delivery_option_id) === option.id}
+              onChange={() => { setDeliveryOptionId(option.id); setMessage(""); }} />
+            <span>{option.name}</span><strong>{formatPrice(option.charge_cents)}</strong>
+          </label>)}
+          {!deliveryOptions.length && <p className="commerce-muted">{loading ? 'Loading delivery options…' : 'Delivery options are currently unavailable.'}</p>}
+        </fieldset>
           {quote.available ? <OrderTotals totals={quote} /> : <p>Go back to the cart to update the affected items.</p>}
         </>}
         {recovery}

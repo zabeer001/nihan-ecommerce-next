@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ecommerceEvent } from "../../data-layer";
 import { ProductPrice } from "../../product-price";
 import { AddToCartButton, VariationSelect } from "../../product-controls";
@@ -32,7 +33,8 @@ function Gallery({ photos, name }: { photos: ProductPhoto[]; name: string }) {
   );
 }
 
-export function ProductGallery({ product, prices }: { product: StorefrontProduct; prices: string[] }) {
+export function ProductGallery({ product, prices, shortDescription }: { product: StorefrontProduct; prices: string[]; shortDescription: ReactNode }) {
+  const router = useRouter();
   const [selected, setSelected] = useState(() => Math.max(0, product.variants.findIndex(variant => variant.in_stock)));
   const [quantity, setQuantity] = useState("1");
   const [feedback, setFeedback] = useState<"added" | "limit" | null>(null);
@@ -54,7 +56,7 @@ export function ProductGallery({ product, prices }: { product: StorefrontProduct
       <Gallery key={variant.id} photos={photos} name={product.name} />
       <div className="catalog-detail-info">
         <h1 className="category-title">{product.name}</h1>
-        {product.description && <p className="catalog-description">{product.description}</p>}
+        {shortDescription}
         {product.has_variants && (
           <label>
             Variant
@@ -78,6 +80,8 @@ export function ProductGallery({ product, prices }: { product: StorefrontProduct
               name: product.name, label: product.has_variants ? variant.label : "",
             });
             setFeedback(added ? "added" : "limit");
+            const submitter = (event.nativeEvent as SubmitEvent).submitter;
+            if (added && submitter?.getAttribute("value") === "buy") router.push("/cart");
           }}>
             <label>Quantity
               <input className="commerce-input" type="number" required min={1} max={MAX_QUANTITY}
@@ -86,7 +90,10 @@ export function ProductGallery({ product, prices }: { product: StorefrontProduct
                   setFeedback(null);
                 }} />
             </label>
-            <AddToCartButton type="submit" />
+            <div className="product-purchase-buttons">
+              <AddToCartButton type="submit" />
+              <AddToCartButton type="submit" name="action" value="buy" className="product-buy-button">Buy now</AddToCartButton>
+            </div>
           </form>
           <p role="status">
             {feedback === "added" && <>Added to cart. <Link className="commerce-secondary-link" href="/cart">View cart</Link></>}

@@ -23,8 +23,15 @@ type Totals = {
   total_cents: number;
 };
 
-export type Quote = Totals & { items: QuoteLine[]; available: boolean };
+export type DeliveryOption = { id: string; name: string; charge_cents: number; active: boolean };
+export type Quote = Totals & {
+  items: QuoteLine[]; available: boolean;
+  delivery_options: DeliveryOption[];
+  delivery_option_id: string;
+  delivery_option_name: string;
+};
 export type Receipt = Totals & {
+  delivery_option_name?: string | null;
   reference: number;
   status: string;
   history: { status: string; created_at: string }[];
@@ -52,17 +59,18 @@ export async function requestCommerce<T>(action: "quote" | "orders" | "tracking"
 
 type QuoteState = { key: string; quote?: Quote; error?: string };
 
-export function useQuote(cart: CartLine[]) {
-  const key = JSON.stringify(cart.map(({ variant_id, quantity }) => ({ variant_id, quantity })));
+export function useQuote(cart: CartLine[], deliveryOptionId?: string) {
+  const key = JSON.stringify({ items: cart.map(({ variant_id, quantity }) => ({ variant_id, quantity })), delivery_option_id: deliveryOptionId });
+  const empty = cart.length === 0;
   const [state, setState] = useState<QuoteState>();
   const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
-    if (key === "[]") return;
+    if (empty) return;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const result = await requestCommerce<Quote>("quote", { items: JSON.parse(key) }, controller.signal);
+        const result = await requestCommerce<Quote>("quote", JSON.parse(key), controller.signal);
         if (!controller.signal.aborted) setState({ key, quote: result.data, error: result.error?.message });
       } catch {
         if (!controller.signal.aborted) setState({ key, error: "Could not load current prices. Please try again." });
@@ -72,13 +80,14 @@ export function useQuote(cart: CartLine[]) {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [key, refresh]);
+  }, [key, empty, refresh]);
 
   const current = state?.key === key ? state : undefined;
   return {
     quote: current?.quote,
     error: current?.error,
-    loading: key !== "[]" && !current,
+    loading: !empty && !current,
+    deliveryOptions: state?.quote?.delivery_options || [],
     updateQuote: (quote: Quote) => setState({ key, quote }),
     retry: () => {
       setState(undefined);

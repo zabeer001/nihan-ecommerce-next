@@ -54,6 +54,7 @@ export type ProductPhoto = { id: number; url: string };
 export type StorefrontProduct = {
   slug: string;
   name: string;
+  short_description: string | null;
   description: string | null;
   images: ProductPhoto[];
   meta_title: string | null;

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { formatPrice, getProduct, getStorefrontSettings } from "../../catalog-api";
+import { ProductDescription } from "./product-description";
 import { ProductGallery } from "./product-gallery";
 import { ProductReviews } from "./product-reviews";
 import { StorefrontPage } from "../../storefront-page";
@@ -31,7 +32,24 @@ async function ProductDetails({ params }: PageProps<"/products/[slug]">) {
   if (!product) notFound();
 
   const settings = await getStorefrontSettings().catch(() => null);
-  return <><ProductPixel key={slug} pixelId={settings?.meta_pixel_id || null} slug={slug} name={product.name} /><ProductGallery product={product} prices={product.variants.map(variant => formatPrice(variant.price_cents))} /><ProductReviews key={slug} slug={slug} /></>;
+  return <>
+    <ProductPixel key={slug} pixelId={settings?.meta_pixel_id || null} slug={slug} name={product.name} />
+    <ProductGallery
+      product={product}
+      shortDescription={product.short_description ? <ProductDescription value={product.short_description} /> : null}
+      prices={product.variants.map(variant => formatPrice(variant.price_cents))}
+    />
+    {product.description && <section className="product-description-section" aria-labelledby="product-description-heading">
+      <div className="product-description-title">
+        <h2 id="product-description-heading">Description</h2>
+        <span className="product-description-accent" aria-hidden="true" />
+      </div>
+      <div className="product-description-body">
+        <ProductDescription value={product.description} />
+      </div>
+    </section>}
+    <ProductReviews key={slug} slug={slug} />
+  </>;
 }
 
 export default function ProductPage(props: PageProps<"/products/[slug]">) {
