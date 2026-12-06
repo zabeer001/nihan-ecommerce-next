@@ -12,6 +12,7 @@ import { saveOrder } from "../my-orders/saved-orders";
 
 import { QuoteTracking, quoteItems } from "../ecommerce-tracking";
 import { purchaseEvent, type EcommerceItem } from "../data-layer";
+import { metaPurchaseEvent } from "../meta-purchase";
 
 const attemptKey = "nihan-cod-attempt-v1";
 const contactFields = ["customer_name", "phone", "email", "address"] as const;
@@ -55,6 +56,7 @@ function saveAttempt(attempt?: Attempt) {
 }
 
 function confirmOrder(attempt: Attempt, receipt: Receipt) {
+  metaPurchaseEvent(receipt, attempt.analytics_items || []);
   purchaseEvent(receipt.reference, attempt.analytics_items || [], receipt.subtotal_cents, receipt.delivery_cents);
   saveOrder(receipt, attempt.tracking_secret);
   rememberConfirmation(receipt, attempt.tracking_secret);

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { configurePurchasePixel } from "../../meta-purchase";
 
 type PixelFunction = {
   (...args: unknown[]): void;
@@ -49,6 +50,7 @@ export function ProductPixel({ pixelId, slug, name }: { pixelId: string | null; 
       window.fbq("init", pixelId);
       initialized.add(pixelId);
     }
+    if (!slug) configurePurchasePixel(pixelId);
     if (slug) {
       window.fbq("trackSingle", pixelId, "ViewContent", {
         content_ids: [slug], content_name: name, content_type: "product",
