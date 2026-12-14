@@ -28,6 +28,7 @@ jobs:
           VPS_ROOT_ACCESS: ${{ secrets.VPS_ROOT_ACCESS }}
           VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
           VPS_PROJECT_DIR: ${{ secrets.VPS_PROJECT_DIR }}
+          VPS_APP_CONTAINER: ${{ secrets.VPS_APP_CONTAINER }}
         run: |
           set -Eeuo pipefail
 
@@ -36,7 +37,7 @@ jobs:
           : "${VPS_PASSWORD:?Set the VPS_PASSWORD secret}"
           : "${VPS_PROJECT_DIR:?Set the VPS_PROJECT_DIR secret}"
           export SSHPASS="$VPS_PASSWORD"
-          printf -v REMOTE_COMMAND 'bash -se -- %q' "$VPS_PROJECT_DIR"
+          printf -v REMOTE_COMMAND 'bash -se -- %q %q' "$VPS_PROJECT_DIR" "${VPS_APP_CONTAINER:-nihan-ecommerce-next}"
 
           sshpass -e ssh \
             -o StrictHostKeyChecking=accept-new \
@@ -45,21 +46,33 @@ jobs:
           set -Eeuo pipefail
 
           cd "$1"
+          export VPS_APP_CONTAINER="$2"
 
+          SERVER_STASH=""
           if ! git diff --quiet || ! git diff --cached --quiet; then
-            echo "The VPS repository has uncommitted changes. Deployment stopped." >&2
-            git status --short >&2
-            exit 1
+            git stash push -m "Pre-deployment server edits $(date -u +%Y%m%dT%H%M%SZ)"
+            SERVER_STASH="$(git rev-parse refs/stash)"
+            echo "Preserved server edits in stash $SERVER_STASH"
           fi
 
           git checkout main
-          git pull --ff-only origin main
+          if ! git pull --ff-only origin main; then
+            if [ -n "$SERVER_STASH" ]; then git stash apply "$SERVER_STASH"; fi
+            exit 1
+          fi
+          if [ -n "$SERVER_STASH" ]; then
+            if ! git stash apply "$SERVER_STASH"; then
+              echo "Server edits conflict with the update; resolve them before deploying. Backup: $SERVER_STASH" >&2
+              exit 1
+            fi
+          fi
 
           if [ ! -f .env ]; then
             echo "Production .env is missing in $PWD" >&2
             exit 1
           fi
 
+          docker compose -f docker-compose.production.yml config --quiet
           docker compose -f docker-compose.production.yml build storefront
 
           if ! docker compose -f docker-compose.production.yml up -d --no-build --force-recreate --wait --wait-timeout 90 storefront; then
@@ -68,4 +81,5 @@ jobs:
           fi
 
           docker compose -f docker-compose.production.yml ps storefront
+          test "$(docker inspect "$VPS_APP_CONTAINER" --format '{{.State.Health.Status}}')" = healthy
           REMOTE_SCRIPT

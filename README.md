@@ -51,6 +51,7 @@ Set these GitHub Actions repository secrets.
 - `VPS_ROOT_ACCESS` is the SSH destination, for example `ssh root@example.com`.
 - `VPS_PASSWORD` is the password for that SSH user.
 - `VPS_PROJECT_DIR` is the absolute path to this repository on the VPS.
+- `VPS_APP_CONTAINER` is the container name; use `nihan-ecommerce-next`.
 
 Every push to `main` triggers the deployment. You can also run **CI/CD** manually from the Actions tab on `main`. The workflow builds the image on the VPS and checks container health at `/`.
 

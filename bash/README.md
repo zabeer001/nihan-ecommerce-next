@@ -1,6 +1,6 @@
 # Deployment helper
 
-This project follows the same GitHub Actions deployment flow as the hospital frontend.
+This project deploys the Nihan storefront with GitHub Actions and Docker Compose.
 
 ## GitHub repository secrets
 
@@ -8,22 +8,22 @@ Configure these secrets before the first deployment:
 
 - `VPS_ROOT_ACCESS`: SSH destination, for example `ssh root@example.com`.
 - `VPS_PASSWORD`: SSH password.
-- `VPS_PROJECT_DIR`: absolute path to this repository on the VPS.
-- `VPS_APP_CONTAINER`: use `zaxcode-next` unless `container_name` is changed.
+- `VPS_PROJECT_DIR`: `/root/nihan/nihan-ecommerce-next`.
+- `VPS_APP_CONTAINER`: `nihan-ecommerce-next`.
 
 The VPS project directory must contain a production `.env` with non-local values for:
 
-- `NEXT_PUBLIC_SITE_URL`
-- `NEXT_PUBLIC_DASHBOARD_URL`
-- `LARAVEL_API_BASE_URL`
+- `NIHAN_CATALOG_API_URL`: Laravel origin reachable from the storefront container.
+- `NIHAN_LARAVEL_PUBLIC_URL`: browser-accessible Laravel origin.
 - `REVALIDATION_SECRET`
 - `PORT`
 
 `REVALIDATION_SECRET` must match the value configured in the Laravel application.
 
-For Zaxcode production, use `https://zaxcode.com` for `NEXT_PUBLIC_SITE_URL`
-and `https://api.zaxcode.com` for both `NEXT_PUBLIC_DASHBOARD_URL` and
-`LARAVEL_API_BASE_URL`.
+The workflow preserves tracked server edits in a Git stash before updating `main`,
+then reapplies them. A conflict stops deployment before the running container is
+replaced; the stash remains available for recovery. Deployment builds the
+`storefront` service and waits for the configured container to become healthy.
 
 ## Commands
 
