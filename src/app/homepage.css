@@ -116,9 +116,9 @@ body:has(> .home-page:not([style*="display: none"])) > footer {
   padding-block: clamp(56px, 7vw, 104px);
 }
 
-.home-page #shop,
-.home-page .content-band:not(.alt),
-.home-page .category-section:not(.category-alt) {
+:root:not([data-theme="dark"]) .home-page #shop,
+:root:not([data-theme="dark"]) .home-page .content-band:not(.alt),
+:root:not([data-theme="dark"]) .home-page .category-section:not(.category-alt) {
   --gold: #0e2a20;
   --ivory: #0e2a20;
   --mute: #596150;

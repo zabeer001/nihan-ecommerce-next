@@ -655,6 +655,10 @@ body:has(> .our-story-page:not([style*="display: none"])) {
   max-width: 34em;
 }
 
+.story.story-without-quote {
+  grid-template-columns: 1fr;
+}
+
 @media (min-width: 960px) {
   .story {
     grid-template-columns: 1.2fr 1fr;

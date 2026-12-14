@@ -11,11 +11,18 @@ function subscribe(callback: () => void) {
     callback();
   }
 
+  function syncStoredTheme(event: StorageEvent) {
+    if (event.key !== "nihan-theme" && event.key !== null) return;
+    syncSharedTheme();
+  }
+
   window.addEventListener(themeChange, callback);
   window.addEventListener("focus", syncSharedTheme);
+  window.addEventListener("storage", syncStoredTheme);
   return () => {
     window.removeEventListener(themeChange, callback);
     window.removeEventListener("focus", syncSharedTheme);
+    window.removeEventListener("storage", syncStoredTheme);
   };
 }
 
@@ -45,10 +52,11 @@ export function ThemeToggle() {
       className="theme-toggle"
       type="button"
       aria-label="Light theme"
+      title={light ? "Switch to dark theme" : "Switch to light theme"}
       aria-pressed={light}
       onClick={toggleTheme}
     >
-      <span aria-hidden="true">☀</span>
+      <span aria-hidden="true">{light ? "☀" : "☾"}</span>
     </button>
   );
 }

@@ -5,6 +5,13 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   async redirects() {
     return [
+      // Meta's legacy Event Setup Tool rule treats any /order/ page view as a
+      // purchase. Redirect before rendering a layout or loading the pixel.
+      {
+        source: "/order/:reference/order-placed/",
+        destination: "/confirmation/:reference/",
+        permanent: true,
+      },
       {
         source: "/dashboard",
         destination: "/",

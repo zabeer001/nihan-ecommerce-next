@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { categoryHref, getCategories, getHeaderLogos } from "./catalog-api";
+import { categoryHref, getCategories, getHeaderLogos, getLinks } from "./catalog-api";
 import { CartLink } from "./cart/cart-link";
 import { StorefrontMenu } from "./storefront-menu";
 import { ThemeToggle } from "./theme-toggle";
@@ -54,6 +54,15 @@ export function Header() {
   );
 }
 
+async function FollowLinks() {
+  const links = await getLinks().catch(() => []);
+  if (!links.length) return null;
+  return <div>
+    <h4>Follow</h4>
+    {links.map(link => <a key={link.id} href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a>)}
+  </div>;
+}
+
 export function Footer() {
   return (
     <footer>
@@ -76,12 +85,7 @@ export function Footer() {
             <span>Returns</span>
             <span>Contact</span>
           </div>
-          <div>
-            <h4>Follow</h4>
-            <span>Instagram</span>
-            <span>Facebook</span>
-            <span>YouTube</span>
-          </div>
+          <Suspense><FollowLinks /></Suspense>
         </div>
         <div className="copy">
           <span>© 2026 NIHAN</span>

@@ -81,7 +81,7 @@ export function CheckoutPage() {
   const [confirmation, setConfirmation] = useState<{ receipt: Receipt; secret: string }>();
 
   useLayoutEffect(() => {
-    if (confirmation) router.replace(`/order/${confirmation.receipt.reference}/order-placed/#${confirmation.secret}`);
+    if (confirmation) router.replace(`/confirmation/${confirmation.receipt.reference}/#${confirmation.secret}`);
   }, [confirmation, router]);
 
   useEffect(() => {

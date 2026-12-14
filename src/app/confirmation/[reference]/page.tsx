@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { StorefrontPage } from "../../../storefront-page";
+import { StorefrontPage } from "../../storefront-page";
 import { PlacedOrder } from "./order-placed";
 
 export const metadata = {

@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { requestCommerce, type Receipt } from "../../../cart/commerce-api";
-import { useConfirmedOrder } from "../../../checkout/confirmed-order";
-import { Confirmation } from "../../../checkout/order-confirmation";
-import { isTrackingSecret } from "../../../my-orders/saved-orders";
+import { requestCommerce, type Receipt } from "../../cart/commerce-api";
+import { useConfirmedOrder } from "../../checkout/confirmed-order";
+import { Confirmation } from "../../checkout/order-confirmation";
+import { isTrackingSecret } from "../../my-orders/saved-orders";
 
 function subscribe(listener: () => void) {
   window.addEventListener("hashchange", listener);

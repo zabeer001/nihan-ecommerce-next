@@ -163,6 +163,31 @@ export const getStorefrontSettings = cache(async (): Promise<StorefrontSettings>
 
 export type HeaderLogos = { before_hover_url: string | null; after_hover_url: string | null };
 
+export type StorefrontLink = { id: number; label: string; url: string };
+
+export const getLinks = cache(async (): Promise<StorefrontLink[]> => {
+  const { response } = await requestCatalog("links");
+  if (!response.ok) return [];
+  const { data }: { data: StorefrontLink[] } = await response.json();
+  return data;
+});
+
+export type OurStoryContent = {
+  title: string;
+  quote: string;
+  body: string;
+  meta_title: string | null;
+  meta_description: string | null;
+  is_published: boolean;
+};
+
+export const getOurStory = cache(async (): Promise<OurStoryContent | null> => {
+  const { response } = await requestCatalog("our-story");
+  if (response.status === 404) return null;
+  const { data }: { data: OurStoryContent } = await response.json();
+  return data;
+});
+
 export const getHeaderLogos = cache(async (): Promise<HeaderLogos> => {
   const { response, url } = await requestCatalog("header-logos");
   if (!response.ok) throw new Error("Header logos request failed.");
