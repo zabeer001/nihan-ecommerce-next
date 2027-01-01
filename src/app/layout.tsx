@@ -7,12 +7,59 @@ import "./globals.css";
 import { ProductPixel } from "./products/[slug]/product-pixel";
 import { PageTracking } from "./ecommerce-tracking";
 import { TagManager } from "./tag-manager";
+import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+  SITE_NAME,
+  SITE_URL,
+  absoluteUrl,
+  organizationSchema,
+  websiteSchema,
+} from "./seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getStorefrontSettings().catch(() => null);
+  const adminTitle = settings?.meta_title?.trim();
+  // Prefer the admin title only when it is a real, keyword-rich title;
+  // a short placeholder (e.g. "NIHAN – Car Fragrance") keeps the default.
+  const title =
+    adminTitle && adminTitle !== DEFAULT_TITLE && adminTitle.length >= 30
+      ? adminTitle
+      : DEFAULT_TITLE;
+  const description = settings?.meta_description?.trim() || DEFAULT_DESCRIPTION;
+  const image = absoluteUrl("/logo.PNG");
+
   return {
-    title: settings?.meta_title || "NIHAN – Car Fragrance",
-    description: settings?.meta_description || undefined,
+    metadataBase: new URL(SITE_URL),
+    title: { default: title, template: "%s" },
+    description,
+    applicationName: SITE_NAME,
+    alternates: { canonical: absoluteUrl("/") },
+    openGraph: {
+      title,
+      description,
+      url: absoluteUrl("/"),
+      siteName: SITE_NAME,
+      locale: "en_BD",
+      type: "website",
+      images: [{ url: image, alt: SITE_NAME }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image],
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+      },
+    },
     verification: settings?.google_site_verification
       ? { google: settings.google_site_verification } : undefined,
   };
@@ -48,6 +95,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         ` }} />
       </head>
       <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify([organizationSchema, websiteSchema]).replace(
+              /</g,
+              "\\u003c",
+            ),
+          }}
+        />
         <Suspense><PageTracking /></Suspense>
         <Suspense><StorefrontPixel /></Suspense>
         <Suspense><RuntimeMetadata /></Suspense>

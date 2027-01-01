@@ -3,12 +3,16 @@ import { getCategories } from "../catalog-api";
 import type { Metadata } from "next";
 import { ProductGrid } from "../catalog";
 import { ScentGrid } from "../scent-grid";
+import { pageMetadata } from "../seo";
 import { StorefrontPage } from "../storefront-page";
 
-export const metadata: Metadata = {
+// Landing alias for the Fragrance category (the collection itself lives at
+// /collections/fragrance/); this page keeps its own canonical.
+export const metadata: Metadata = pageMetadata({
   title: "Fragrance – NIHAN",
   description: "Explore all four NIHAN car fragrances and browse the refill collection.",
-};
+  path: "/fragrance/",
+});
 
 async function FragranceContent() {
   const categories = await getCategories().catch(() => []);

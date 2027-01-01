@@ -1,5 +1,13 @@
+import type { Metadata } from "next";
 import Homepage, { type HomepageCollection } from "./homepage";
 import { getCategories, getProducts, getHomepageContent, getHomepageReviews } from "./catalog-api";
+import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, pageMetadata } from "./seo";
+
+export const metadata: Metadata = pageMetadata({
+  title: DEFAULT_TITLE,
+  description: DEFAULT_DESCRIPTION,
+  path: "/",
+});
 
 async function getHomepageCollections(): Promise<HomepageCollection[] | null> {
   const categories = await getCategories().catch(() => null);

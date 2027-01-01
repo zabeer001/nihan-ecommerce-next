@@ -3,15 +3,20 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import sanitizeHtml from "sanitize-html";
 import { getOurStory } from "../catalog-api";
+import { pageMetadata, stripHtml } from "../seo";
 import { StorefrontPage } from "../storefront-page";
 
 export async function generateMetadata(): Promise<Metadata> {
   const content = await getOurStory().catch(() => null);
-  return {
-    title: content?.meta_title || content?.title || "Our Story",
-    description: content?.meta_description || undefined,
-    ...(!content ? { robots: { index: false, follow: false } } : {}),
-  };
+  const metadata = pageMetadata({
+    title: stripHtml(content?.meta_title)
+      || (content?.title ? `${content.title} | NIHAN` : "Our Story | NIHAN"),
+    description: stripHtml(content?.meta_description, 160)
+      || stripHtml(content?.body, 160)
+      || undefined,
+    path: "/our-story/",
+  });
+  return content ? metadata : { ...metadata, robots: { index: false, follow: false } };
 }
 
 async function StoryContent() {

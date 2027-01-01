@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import { ProductGrid } from "../catalog";
+import { pageMetadata } from "../seo";
 import { StorefrontPage } from "../storefront-page";
 
-export const metadata: Metadata = {
+// Landing alias for the Accessories category (the collection itself lives
+// at /collections/accessories/); this page keeps its own canonical.
+export const metadata: Metadata = pageMetadata({
   title: "Accessories – NIHAN",
   description: "Explore the NIHAN AI Car Aroma Diffuser.",
-};
+  path: "/accessories/",
+});
 
 export default function AccessoriesPage({ searchParams }: PageProps<"/accessories">) {
   return (
