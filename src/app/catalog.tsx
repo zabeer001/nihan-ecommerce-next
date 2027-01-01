@@ -22,8 +22,9 @@ async function CatalogProducts({ category, search, searchParams }: GridProps) {
   const requestedPage = typeof params?.page === "string" ? Number(params.page) : 1;
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const catalog = await getProducts(category, page, search).catch(() => null);
+  // Category lives in the path (/collections/<slug>/), so pagination only
+  // carries the search term; the query-only href keeps the current pathname.
   const query = {
-    ...(typeof category === "number" && { category: String(category) }),
     ...(search && { q: search }),
   };
 

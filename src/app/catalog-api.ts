@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { cache } from "react";
+import { categoryPath } from "./seo";
 
 export type CategoryContentCard = { label: string; title: string; description: string; color: string };
 export type CategoryUsageGuide = {
@@ -45,8 +46,8 @@ export const getHomepageReviews = cache(async (): Promise<HomepageReviewPage> =>
   return response.json();
 });
 
-export function categoryHref(id: number) {
-  return `/products?category=${id}`;
+export function categoryHref(category: { id: number; name: string }) {
+  return categoryPath(category);
 }
 
 export type ProductPhoto = { id: number; url: string };

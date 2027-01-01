@@ -19,7 +19,7 @@ export function ProductCard({
   const [selected, setSelected] = useState(() => Math.max(0, variants.findIndex(variant => variant.in_stock)));
   const [feedback, setFeedback] = useState<"added" | "limit" | null>(null);
   const variant = variants[selected];
-  const href = `/products/${encodeURIComponent(slug)}`;
+  const href = `/products/${encodeURIComponent(slug)}/`;
 
   function add() {
     if (!variant?.in_stock) return;
@@ -31,7 +31,7 @@ export function ProductCard({
     <article className="tile">
       <div className="tile-art">
         <Link className="tile-image-link" href={href} aria-label={`View ${name}`}>
-          {image && <Image src={image.url} alt="" fill unoptimized className="cover" />}
+          {image && <Image src={image.url} alt={name} fill unoptimized className="cover" />}
         </Link>
         <div className="tile-cart-overlay">
           {variants.length > 1 && <label className="tile-variant-label"><span className="visually-hidden">Choose a variant for {name}</span>

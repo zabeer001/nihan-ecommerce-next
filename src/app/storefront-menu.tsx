@@ -32,7 +32,7 @@ export function StorefrontMenu({ children }: { children: ReactNode }) {
       </button>
       <dialog ref={menu} className="storefront-panel" aria-labelledby="storefront-menu-title">
         <div className="storefront-panel-heading">
-          <h2 id="storefront-menu-title">Menu</h2>
+          <p id="storefront-menu-title" className="storefront-panel-title" style={{ fontSize: "1.35rem", margin: 0 }}>Menu</p>
           <button type="button" onClick={() => menu.current?.close()}>Close</button>
         </div>
         <nav aria-label="Main" onClick={event => {
@@ -43,7 +43,7 @@ export function StorefrontMenu({ children }: { children: ReactNode }) {
       </dialog>
       <dialog ref={search} className="storefront-panel" aria-labelledby="storefront-search-title">
         <div className="storefront-panel-heading">
-          <h2 id="storefront-search-title">Search</h2>
+          <p id="storefront-search-title" className="storefront-panel-title" style={{ fontSize: "1.35rem", margin: 0 }}>Search</p>
           <button type="button" onClick={() => search.current?.close()}>Close</button>
         </div>
         <Form action="/products" role="search" onSubmit={() => search.current?.close()}>

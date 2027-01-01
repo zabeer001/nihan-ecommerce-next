@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { categoryHref, getCategories, getHeaderLogos, getLinks } from "./catalog-api";
+import { getCategories, getHeaderLogos, getLinks } from "./catalog-api";
+import { categoryPath } from "./seo";
 import { CartLink } from "./cart/cart-link";
 import { StorefrontMenu } from "./storefront-menu";
 import { ThemeToggle } from "./theme-toggle";
 
 async function CategoryLinks() {
   const categories = await getCategories().catch(() => []);
-  return categories.map(({ id, name }) => <Link key={id} href={categoryHref(id)}>{name}</Link>);
+  return categories.map(category => <Link key={category.id} href={categoryPath(category)}>{category.name}</Link>);
 }
 
 async function HeaderLogos() {
@@ -81,15 +82,15 @@ export function Footer() {
             <h4>Help</h4>
             <Link href="/#faq">FAQs</Link>
             <Link href="/track-order">Track an order</Link>
-            <span>Delivery</span>
-            <span>Returns</span>
-            <span>Contact</span>
+            <Link href="/delivery">Delivery</Link>
+            <Link href="/returns">Returns</Link>
+            <Link href="/contact">Contact</Link>
           </div>
           <Suspense><FollowLinks /></Suspense>
         </div>
         <div className="copy">
           <span>© 2026 NIHAN</span>
-          <span>Privacy · Terms</span>
+          <span><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></span>
         </div>
       </div>
     </footer>

@@ -7,7 +7,7 @@ import type { CatalogCategory, CatalogPage, HomepageContent, HomepageReviewPage 
 import { useImpactMotion } from "./impact-motion";
 import { ProductCard } from "./product-card";
 import { ScentGrid } from "./scent-grid";
-import { categoryHref } from "./catalog-api";
+import { DEFAULT_TITLE, categoryPath, faqSchema } from "./seo";
 import "./homepage.css";
 
 export type HomepageCollection = CatalogCategory & {
@@ -23,11 +23,11 @@ type HomepageProps = {
 const highlights = ["One-touch control", "50 ml refillable", "Starlight glow", "Cash on delivery"];
 
 const questions = [
-  ["Which refills work with the diffuser?", "The diffuser takes NIHAN refills. You can browse the Oud Noir and Rajshahi Mango Leaf refills in the collection."],
+  ["Which refills work with the diffuser?", "The diffuser takes NIHAN refills: Cologne, Osmanthus, Ocean Breeze, Bamboo Mist, Gardenia and Lilly Valley. You can browse them in the collection below."],
   ["Will I need to reset the intensity each drive?", "The diffuser remembers your last intensity setting. You can change it whenever you like with the one-touch control."],
   ["What does the starlight glow look like?", "The diffuser gives off a soft glow designed for nighttime drives."],
   ["Where do you deliver, and how can I pay?", "NIHAN delivers across Bangladesh and offers cash on delivery."],
-];
+] as const;
 
 export default function Homepage({ collections, homepageContent, reviews }: HomepageProps) {
   const pageRef = useRef<HTMLElement>(null);
@@ -103,14 +103,16 @@ function HeroCarousel({ homepageContent }: Pick<HomepageProps, "homepageContent"
   }, [index, slides.length, slide?.media_type]);
 
   return <>
-    <div className="hero-media" aria-hidden="true">
-      {slide?.media_type === "video" ? <HeroVideo key={slide.id} src={slide.media_url} poster={slide.poster_url} loop={slides.length === 1} onEnded={next} onProgress={progress => {
+    <div className="hero-media">
+      {slide?.media_type === "video" ? <HeroVideo key={slide.id} src={slide.media_url} poster={slide.poster_url} loop={slides.length === 1}
+        label={slide.alt_text || slide.heading || "NIHAN AI car aroma diffuser"} onEnded={next} onProgress={progress => {
         if (progressRef.current) progressRef.current.style.transform = `scaleX(${progress})`;
       }} />
-        : slide ? <Image src={slide.media_url} alt="" fill unoptimized priority /> : null}
+        : slide ? <Image src={slide.media_url} alt={slide.alt_text || slide.heading || "NIHAN AI car aroma diffuser"} fill unoptimized priority /> : null}
     </div>
     <div className="hero-overlay"><div className="p-wrap hero-copy">
-      {slide?.heading && <h1>{slide.heading}</h1>}
+      {/* Backend slide heading wins; DEFAULT_TITLE is only the fallback so the page always has exactly one H1. */}
+      <h1>{slide?.heading || DEFAULT_TITLE}</h1>
       {slide?.description && <p className="hero-text">{slide.description}</p>}
       {slide?.button_text && slide.button_url && <div className="hero-actions"><a className="text-link" href={slide.button_url}>{slide.button_text}</a></div>}
     </div></div>
@@ -127,7 +129,7 @@ function HeroCarousel({ homepageContent }: Pick<HomepageProps, "homepageContent"
   </>;
 }
 
-function HeroVideo({ src, poster, loop, onEnded, onProgress, className, label }: { src: string; poster: string | null; loop: boolean; onEnded?: () => void; onProgress?: (progress: number) => void; className?: string; label?: string }) {
+function HeroVideo({ src, poster, loop, onEnded, onProgress, className, label, preload = "auto" }: { src: string; poster: string | null; loop: boolean; onEnded?: () => void; onProgress?: (progress: number) => void; className?: string; label?: string; preload?: "auto" | "metadata" }) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -174,7 +176,7 @@ function HeroVideo({ src, poster, loop, onEnded, onProgress, className, label }:
       document.removeEventListener("keydown", resume);
     };
   }, []);
-  return <video className={className} aria-label={label} ref={videoRef} src={src} poster={poster ?? undefined} autoPlay muted loop={loop} playsInline preload="auto" onEnded={onEnded} onTimeUpdate={event => {
+  return <video className={className} aria-label={label} ref={videoRef} src={src} poster={poster ?? undefined} autoPlay muted loop={loop} playsInline preload={preload} onEnded={onEnded} onTimeUpdate={event => {
     const video = event.currentTarget;
     onProgress?.(Number.isFinite(video.duration) && video.duration > 0 ? Math.min(video.currentTime / video.duration, 1) : 0);
   }} />;
@@ -233,7 +235,7 @@ function CategoryCollections({ collections, homepageContent }: Omit<HomepageProp
         <div className="p-wrap">
           <div className="row-heading">
             <h3 id={`collection-${id}`}>{name}</h3>
-            <Link className="text-link" href={`/products?category=${id}`}>View all <span className="visually-hidden">{name}</span></Link>
+            <Link className="text-link" href={categoryPath({ id, name })}>View all <span className="visually-hidden">{name}</span></Link>
           </div>
           <Suspense fallback={<p className="note" role="status">Loading products…</p>}>
             <CollectionProducts products={products} />
@@ -264,11 +266,11 @@ function CollectionMedia({ homepageContent }: Pick<HomepageProps, "homepageConte
   return <section className="collection-carousel" aria-label="Collection content" aria-roledescription="carousel">
     <div role="group" aria-roledescription="slide" aria-label={`${current + 1} of ${files.length}`}>
       {item.media_type === "video"
-        ? <HeroVideo key={item.id} className="collection-image" src={item.media_url} poster={item.poster_url}
-            loop={files.length === 1} label={item.alt_text || undefined} onEnded={next} onProgress={progress => {
+        ? <HeroVideo key={item.id} className="collection-image" src={item.media_url} poster={item.poster_url} preload="metadata"
+            loop={files.length === 1} label={item.alt_text || item.heading || "NIHAN AI car aroma diffuser"} onEnded={next} onProgress={progress => {
               if (progressRef.current) progressRef.current.style.transform = `scaleX(${progress})`;
             }} />
-        : <Image key={item.id} className="collection-image" src={item.media_url} alt={item.alt_text || ""} width={2752} height={1536} sizes="100vw" unoptimized />}
+        : <Image key={item.id} className="collection-image" src={item.media_url} alt={item.alt_text || item.heading || "NIHAN AI car aroma diffuser"} width={2752} height={1536} sizes="100vw" unoptimized />}
     </div>
     {files.length > 1 && <>
       <div className="hero-carousel-controls" role="group" aria-label="Choose a collection slide">
@@ -319,7 +321,7 @@ function CategoryContentSections({ collections }: Pick<HomepageProps, "collectio
     <section key={category.id} aria-labelledby={`category-content-${category.id}`} className={`content-band${(guideCount + index) % 4 < 2 ? " alt" : ""}`}>
       <div className="p-wrap">
         <SectionHeading id={`category-content-${category.id}`} title={category.name}
-          action={{ href: categoryHref(category.id), label: `Explore ${category.name}` }} />
+          action={{ href: categoryPath(category), label: `Explore ${category.name}` }} />
         <ScentGrid cards={category.content_cards} />
       </div>
     </section>
@@ -388,6 +390,7 @@ function Reviews({ reviews }: Pick<HomepageProps, "reviews">) {
 function FAQ() {
   return (
     <section id="faq" aria-labelledby="faq-title">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema(questions)).replace(/</g, "\\u003c") }} />
       <div className="p-wrap narrow">
         <SectionHeading id="faq-title" title="Frequently asked questions" />
         <div className="faq-list">

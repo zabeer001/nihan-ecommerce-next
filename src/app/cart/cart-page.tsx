@@ -47,7 +47,7 @@ export function CartPage() {
             <li key={item.variant_id} className="cart-line">
               <div className="cart-line-product">
                 {line?.image_url && <Image className="cart-line-image" src={line.image_url}
-                  alt="" width={64} height={64} unoptimized />}
+                  alt={name} width={64} height={64} unoptimized />}
                 <div className="cart-line-details">
                   <Link href={`/products/${encodeURIComponent(line?.slug ?? item.slug)}`}>{name}</Link>
                   {variant && <p className="commerce-muted">{variant}</p>}

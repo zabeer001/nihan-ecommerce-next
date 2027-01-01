@@ -10,21 +10,40 @@ import { AddToCartButton, VariationSelect } from "../../product-controls";
 import { addToCart, MAX_QUANTITY } from "../../cart/cart-store";
 import type { ProductPhoto, StorefrontProduct } from "../../catalog-api";
 
-function Gallery({ photos, name }: { photos: ProductPhoto[]; name: string }) {
+// Display-only label for the variant selector. Admin labels are often raw
+// SKUs ("SKU-001", "SKU-OCEAN-BREEZE"); show the embedded scent name when
+// there is one, otherwise a plain option number. The value/id sent to the
+// cart never changes.
+function friendlyVariantLabel(label: string, index: number) {
+  const trimmed = label.trim();
+  if (!/^SKU[-_]/i.test(trimmed)) return label;
+  const words = trimmed.replace(/^SKU[-_]+/i, "").split(/[-_\s]+/)
+    .filter(word => /^[A-Za-z]{3,}$/.test(word) && !/^(refill|bottle|pack)$/i.test(word));
+  if (!words.length) return `Option ${index + 1}`;
+  return words
+    .map(word => word === word.toUpperCase() || word === word.toLowerCase()
+      ? word[0].toUpperCase() + word.slice(1).toLowerCase()
+      : word)
+    .join(" ");
+}
+
+function Gallery({ photos, name, variantLabel }: { photos: ProductPhoto[]; name: string; variantLabel?: string }) {
   const [activePhoto, setActivePhoto] = useState(0);
   const photo = photos[activePhoto];
+  const altFor = (index: number) =>
+    `${name}${variantLabel ? ` – ${variantLabel}` : ""} photo ${index + 1}`;
 
   return (
     <div>
       <div className="catalog-gallery-main">
-        {photo ? <Image src={photo.url} alt={name} fill unoptimized /> : <p>No product photos yet.</p>}
+        {photo ? <Image src={photo.url} alt={altFor(activePhoto)} fill unoptimized /> : <p>No product photos yet.</p>}
       </div>
       {photos.length > 1 && (
         <div className="catalog-thumbnails" aria-label="Product photos" role="group">
           {photos.map(({ id, url }, index) => (
             <button key={id} type="button" aria-label={`View photo ${index + 1}`}
               aria-pressed={index === activePhoto} onClick={() => setActivePhoto(index)}>
-              <Image src={url} alt="" fill unoptimized />
+              <Image src={url} alt={altFor(index)} fill unoptimized />
             </button>
           ))}
         </div>
@@ -50,10 +69,12 @@ export function ProductGallery({ product, prices, shortDescription }: { product:
   }, [product.slug, product.name, product.has_variants, variant]);
 
   const photos = [...variant.images, ...product.images];
+  const selectedLabel = product.has_variants ? friendlyVariantLabel(variant.label, selected) : "";
+  const galleryVariantLabel = selectedLabel && !/^Option \d+$/.test(selectedLabel) ? selectedLabel : undefined;
 
   return (
     <div className="catalog-detail">
-      <Gallery key={variant.id} photos={photos} name={product.name} />
+      <Gallery key={variant.id} photos={photos} name={product.name} variantLabel={galleryVariantLabel} />
       <div className="catalog-detail-info">
         <h1 className="category-title">{product.name}</h1>
         {shortDescription}
@@ -66,7 +87,7 @@ export function ProductGallery({ product, prices, shortDescription }: { product:
               setFeedback(null);
             }}>
               {product.variants.map(({ id, label, in_stock }, index) => (
-                <option key={id} value={index}>{label}{in_stock ? "" : " (out of stock)"}</option>
+                <option key={id} value={index}>{friendlyVariantLabel(label, index)}{in_stock ? "" : " (out of stock)"}</option>
               ))}
             </VariationSelect>
           </label>
